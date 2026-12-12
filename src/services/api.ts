@@ -47,7 +47,8 @@ export interface ChartResponse {
 export const api = {
   health: () => request<Health>("/api/health"),
   getToken: (address: string) => request<TokenInfoResponse>(`/api/tokens/${encodeURIComponent(address)}`),
-  getChart: (address: string) => request<ChartResponse>(`/api/tokens/${encodeURIComponent(address)}/chart`),
+  getChart: (address: string, range: "24H" | "7D" | "30D" = "24H") =>
+    request<ChartResponse>(`/api/tokens/${encodeURIComponent(address)}/chart?range=${range}`),
   startAnalysis: (address: string) =>
     request<{ id: string; address: string; status: string; dataSource: string }>("/api/analysis", {
       method: "POST",

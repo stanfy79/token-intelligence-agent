@@ -22,17 +22,6 @@ app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
     return;
   }
 
-  setInterval(async () => {
-    try {
-      const res = await fetch(
-        "https://token-intelligence-agent.onrender.com/api/health",
-      );
-      console.log(res.status);
-    } catch (error: unknown) {
-      console.error("Ping failed:", (error as Error).message);
-    }
-  }, 300000);
-  
   console.error(err);
   res.status(500).json({ error: "Something went wrong on the server." });
 });

@@ -1,5 +1,9 @@
-import { describe, it, expect } from "vitest";
-import { parseTopHolders, parseOhlcvPoints, parseProToken, parsePublicToken } from "../services/coingecko/coingecko.client";
+import { afterEach, describe, it, expect, vi } from "vitest";
+import { coingecko, parseTopHolders, parseOhlcvPoints, parseProToken, parsePublicToken } from "../services/coingecko/coingecko.client";
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe("parseTopHolders", () => {
   it("parses CoinGecko Pro attributes.holders object payload", () => {
@@ -69,6 +73,26 @@ describe("parseOhlcvPoints", () => {
   it("handles missing or non-array ohlcv_list", () => {
     expect(parseOhlcvPoints(null)).toEqual([]);
     expect(parseOhlcvPoints({})).toEqual([]);
+  });
+});
+
+describe("getOhlcv", () => {
+  it.each([
+    ["24H", 24],
+    ["7D", 168],
+    ["30D", 720],
+  ] as const)("requests enough hourly candles for %s", async (range, limit) => {
+    const fetchMock = vi.fn(async (_input: string) =>
+      new Response(JSON.stringify({ data: { attributes: { ohlcv_list: [] } }, meta: {} }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await coingecko.getOhlcv(`pool-for-${range}`, range);
+
+    expect(fetchMock.mock.calls[0]?.[0]?.toString()).toContain(`limit=${limit}`);
   });
 });
 

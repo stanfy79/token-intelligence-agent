@@ -70,7 +70,8 @@ The UI follows real products, not generated images (see `../UI_REFERENCES.md`):
   live price, 24h change, sparkline, and a Verified/Unverified badge at the
   list level, before the full report loads.
 - **Charts** use TradingView Lightweight Charts (Apache-2.0) with real
-  CoinGecko OHLCV data. No drawn or fake charts.
+  CoinGecko OHLCV data over 24H, 7D, and 30D windows. Insufficient history is
+  labelled rather than stretched into a mostly empty chart; no drawn or fake data.
 - Built with React + TypeScript + Vite, Tailwind CSS, and shadcn/ui-style
   components (Card, Badge, Input, Button, Skeleton, Table, Tabs). Dark theme,
   green for up, red for down, amber for warning.

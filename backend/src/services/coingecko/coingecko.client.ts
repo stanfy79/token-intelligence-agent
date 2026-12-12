@@ -11,6 +11,7 @@ import { UpstreamError } from "../../utils/errors";
  *   return null, and the caller must label the source as public.
  */
 export type DataSource = "coingecko-analyst" | "public-geckoterminal";
+export type OhlcvRange = "24H" | "7D" | "30D";
 
 export interface TokenCore {
   name: string | null;
@@ -68,7 +69,17 @@ async function fetchJson(url: string, headers: Record<string, string>, label: st
   let lastStatus = 0;
   for (let attempt = 0; attempt < 3; attempt++) {
     const requestUrl = attempt === 0 ? url : `${url}&_cb=${Date.now()}`;
-    const res = await fetch(requestUrl, { headers });
+    let res: Response;
+    try {
+      res = await fetch(requestUrl, { headers, signal: AbortSignal.timeout(10_000) });
+    } catch (error) {
+      console.error(`[coingecko] ${label} request failed (attempt ${attempt + 1}/3):`, error);
+      if (attempt < 2) {
+        await sleep(1000 * (attempt + 1));
+        continue;
+      }
+      throw new UpstreamError(`CoinGecko request timed out or failed (${label}).`, 502);
+    }
     lastStatus = res.status;
     if (res.ok) return res.json();
     if (res.status === 401 || res.status === 403) {
@@ -248,13 +259,14 @@ export const coingecko = {
     });
   },
 
-  async getOhlcv(poolAddress: string): Promise<{ points: OhlcvPoint[]; baseAddress: string | null; quoteAddress: string | null }> {
-    return cached(`ohlcv:${poolAddress}`, 60_000, async () => {
+  async getOhlcv(poolAddress: string, range: OhlcvRange = "24H"): Promise<{ points: OhlcvPoint[]; baseAddress: string | null; quoteAddress: string | null }> {
+    return cached(`ohlcv:${poolAddress}:${range}`, 60_000, async () => {
       const base = env.hasCoingeckoKey
         ? "https://pro-api.coingecko.com/api/v3"
         : "https://api.geckoterminal.com/api/v2";
       const headers: Record<string, string> = env.hasCoingeckoKey ? { "x-cg-pro-api-key": env.coingeckoApiKey } : {};
-      const url = `${base}/onchain/networks/solana/pools/${poolAddress}/ohlcv/hour?aggregate=1&limit=24`;
+      const limit = range === "24H" ? 24 : range === "7D" ? 168 : 720;
+      const url = `${base}/onchain/networks/solana/pools/${poolAddress}/ohlcv/hour?aggregate=1&limit=${limit}`;
       const json = await fetchJson(url, headers, "ohlcv");
       const meta = json?.meta ?? {};
       const strip = (id: unknown) => (typeof id === "string" ? id.replace(/^solana_/, "") : null);

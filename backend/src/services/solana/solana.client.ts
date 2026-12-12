@@ -32,7 +32,10 @@ export interface MintCheck {
 export async function checkMint(address: string): Promise<MintCheck> {
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const connection = new Connection(env.solanaRpcUrl, "confirmed");
+      const connection = new Connection(env.solanaRpcUrl, {
+        commitment: "confirmed",
+        fetch: (input, init) => fetch(input, { ...init, signal: AbortSignal.timeout(8_000) }),
+      });
       const pubkey = new PublicKey(address);
       const info = await connection.getAccountInfo(pubkey);
       if (!info) return { exists: false, isMint: false, mintAuthorityLive: null, freezeAuthorityLive: null, supply: null, decimals: null };

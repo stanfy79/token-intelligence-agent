@@ -13,7 +13,7 @@ import { hexWithAlpha, readChartThemeTokens, type Theme } from "../hooks/useThem
 import { Skeleton } from "./ui/skeleton";
 
 export type ChartMode = "candles" | "area";
-export type ChartTimeframe = "1H" | "6H" | "24H";
+export type ChartTimeframe = "24H" | "7D" | "30D";
 
 interface OrderedPoint {
   sec: number;
@@ -33,11 +33,10 @@ function priceFormatFor(points: OrderedPoint[]) {
 }
 
 function filterTimeframe(points: OrderedPoint[], timeframe: ChartTimeframe): OrderedPoint[] {
-  if (points.length < 2 || timeframe === "24H") return points;
+  if (points.length < 2) return points;
   const latest = points[points.length - 1].sec;
-  const windowSec = timeframe === "6H" ? 6 * 3600 : 3600;
-  const sliced = points.filter((p) => p.sec >= latest - windowSec);
-  return sliced.length >= 2 ? sliced : points.slice(-2);
+  const windowSec = timeframe === "24H" ? 24 * 3600 : timeframe === "7D" ? 7 * 86400 : 30 * 86400;
+  return points.filter((p) => p.sec >= latest - windowSec);
 }
 
 /**
@@ -111,7 +110,7 @@ export default function TokenChart({
     setRawChart(null);
 
     api
-      .getChart(address)
+      .getChart(address, timeframe)
       .then((res) => {
         if (cancelled) return;
         setRawChart(res);
@@ -127,7 +126,7 @@ export default function TokenChart({
     return () => {
       cancelled = true;
     };
-  }, [address]);
+  }, [address, timeframe]);
 
   const orderedPoints = useMemo<OrderedPoint[]>(() => {
     if (!rawChart) return [];
@@ -150,7 +149,14 @@ export default function TokenChart({
     [orderedPoints, timeframe],
   );
 
-  const empty = !loading && !error && visiblePoints.length < 2;
+  const requiredWindow = timeframe === "24H" ? 24 * 3600 : timeframe === "7D" ? 7 * 86400 : 30 * 86400;
+  const availableWindow =
+    visiblePoints.length >= 2
+      ? visiblePoints[visiblePoints.length - 1].sec - visiblePoints[0].sec
+      : 0;
+  const insufficientHistory =
+    visiblePoints.length < 2 || availableWindow < requiredWindow * 0.5;
+  const empty = !loading && !error && insufficientHistory;
 
   // Populate/update chart series when data or mode changes
   useEffect(() => {
@@ -206,6 +212,7 @@ export default function TokenChart({
       seriesTypeRef.current = "area";
     }
 
+    chart.applyOptions({ width: containerRef.current?.clientWidth ?? 0 });
     chart.timeScale().fitContent();
   }, [visiblePoints, mode, loading, error]);
 
@@ -262,9 +269,9 @@ export default function TokenChart({
       )}
       {empty && (
         <div className="flex h-[340px] flex-col items-center justify-center rounded-xl border border-line bg-panel px-4 text-center">
-          <div className="text-sm font-semibold text-ink">Chart unavailable</div>
+          <div className="text-sm font-semibold text-ink">Not enough chart data</div>
           <p className="mt-1 max-w-md text-xs text-muted">
-            CoinGecko data not returned for this pool.
+            CoinGecko returned insufficient history to fill the selected {timeframe} range.
           </p>
         </div>
       )}

@@ -50,6 +50,7 @@ export async function llmMemo(input: MemoInput): Promise<{ findings: string[]; c
   const res = await fetch(`${env.llmBaseUrl}/chat/completions`, {
     method: "POST",
     headers: { "content-type": "application/json", authorization: `Bearer ${env.llmApiKey}` },
+    signal: AbortSignal.timeout(12_000),
     body: JSON.stringify({
       model: env.llmModel,
       temperature: 0.2,

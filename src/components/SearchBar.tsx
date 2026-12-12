@@ -287,7 +287,7 @@ export default function SearchBar({
 
       {open && (previewLoading || preview || previewError) && (
         <div
-          className="glass-hero animate-tab-content absolute left-0 right-0 top-full z-30 mt-2 p-3.5"
+          className="glass-hero animate-tab-content mt-2 p-3.5"
           role="region"
           aria-label="Token live preview"
         >

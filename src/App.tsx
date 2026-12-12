@@ -191,6 +191,7 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   const [report, setReport] = useState<AnalysisReport | null>(null);
   const [history, setHistory] = useState<AnalysisReport[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(true);
   const [watchlist, setWatchlist] = useState<WatchlistItem[]>([]);
   const [removingIds, setRemovingIds] = useState<Set<string>>(() => new Set());
   const [toastMessage, setToastMessage] = useState<{
@@ -214,7 +215,8 @@ export default function App() {
     api
       .history()
       .then(setHistory)
-      .catch(() => undefined);
+      .catch(() => undefined)
+      .finally(() => setHistoryLoading(false));
     api
       .watchlist()
       .then(setWatchlist)
@@ -520,7 +522,9 @@ export default function App() {
                             <Badge variant="secondary">Saved report</Badge>
                           )}
                         </div>
-                        {featuredReport ? (
+                        {historyLoading ? (
+                          <p className="mt-1 text-xs text-muted">Loading saved BONK report…</p>
+                        ) : featuredReport ? (
                           <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted tabular-nums">
                             <span>
                               Score:{" "}
@@ -560,7 +564,7 @@ export default function App() {
                     </div>
                     <Button
                       type="button"
-                      disabled={loading}
+                      disabled={loading || historyLoading}
                       onClick={() => {
                         if (featuredReport) {
                           setError(null);
@@ -573,7 +577,9 @@ export default function App() {
                         }
                       }}
                     >
-                      {featuredReport
+                      {historyLoading
+                        ? "Loading…"
+                        : featuredReport
                         ? "Open full report"
                         : "Run BONK analysis"}
                     </Button>
@@ -637,11 +643,20 @@ export default function App() {
                     Recent Analyses
                   </h2>
                   <span className="text-xs text-muted tabular-nums">
-                    {historyGroups.length} tokens · {history.length} saved
+                    {historyLoading
+                      ? "Loading analyses…"
+                      : `${historyGroups.length} tokens · ${history.length} saved`}
                   </span>
                 </div>
 
-                {history.length === 0 ? (
+                {historyLoading ? (
+                  <Card>
+                    <CardContent className="space-y-3 py-6" role="status" aria-label="Loading recent analyses">
+                      <Skeleton className="h-4 w-40" />
+                      <Skeleton className="h-10 w-full" />
+                    </CardContent>
+                  </Card>
+                ) : history.length === 0 ? (
                   <Card>
                     <CardContent className="py-10 text-center text-sm text-muted">
                       No analyses yet, try the featured BONK example below.

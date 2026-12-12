@@ -237,7 +237,7 @@ export default function ScoreCard({ report }: { report: AnalysisReport }) {
                 <span className="text-xs text-muted tabular-nums">({bandRange})</span>
               </div>
               <p className="mt-2 text-xs leading-snug text-muted">
-                Deterministic from onchain &amp; market rules. Higher is safer.
+                Starts at 100 and subtracts fired rule deductions (minimum 0). Higher is safer.
               </p>
             </div>
           </div>
@@ -248,7 +248,11 @@ export default function ScoreCard({ report }: { report: AnalysisReport }) {
               <div key={stat.label} className="min-w-0 rounded-xl border border-line/80 bg-panel-2/65 px-3 py-2">
                 <div className="truncate text-[11px] text-muted">{stat.label}</div>
                 <div
-                  className={`mt-0.5 truncate text-sm font-semibold tabular-nums ${
+                  className={`mt-0.5 font-semibold tabular-nums ${
+                    stat.label === "Price"
+                      ? "break-all text-xs leading-5"
+                      : "truncate text-sm"
+                  } ${
                     stat.tone === "up"
                       ? "text-up"
                       : stat.tone === "down"

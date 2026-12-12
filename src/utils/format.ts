@@ -11,7 +11,9 @@ export const fmtPrice = (n: number | null | undefined): string => {
   if (n == null || !Number.isFinite(n)) return "—";
   if (n >= 1) return `$${n.toFixed(2)}`;
   if (n >= 0.01) return `$${n.toFixed(4)}`;
-  return `$${n.toFixed(8)}`;
+  if (n === 0) return "$0.00000000";
+  const precision = Math.ceil(-Math.log10(Math.abs(n))) + 2;
+  return precision <= 20 ? `$${n.toFixed(Math.max(4, precision))}` : `$${n.toExponential(3)}`;
 };
 
 export const fmtPct = (n: number | null | undefined): string =>

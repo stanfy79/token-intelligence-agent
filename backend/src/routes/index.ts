@@ -44,6 +44,11 @@ router.get("/tokens/:address", asyncHandler(async (req, res) => {
 
 router.get("/tokens/:address/chart", asyncHandler(async (req, res) => {
   const address = String(req.params.address);
+  const requestedRange = String(req.query.range ?? "24H");
+  if (requestedRange !== "24H" && requestedRange !== "7D" && requestedRange !== "30D") {
+    throw new ApiError(400, "Chart range must be 24H, 7D, or 30D.");
+  }
+  const range = requestedRange;
   const err = validateTokenAddress(address);
   if (err) throw new ApiError(400, err);
   const mint = await checkMint(address);
@@ -52,7 +57,7 @@ router.get("/tokens/:address/chart", asyncHandler(async (req, res) => {
   }
   const token = await coingecko.getToken(address);
   if (!token.topPoolAddress) throw new ApiError(404, "No pool found for this token, so no chart is available.");
-  const series = await coingecko.getOhlcv(token.topPoolAddress);
+  const series = await coingecko.getOhlcv(token.topPoolAddress, range);
   res.json({ dataSource: coingecko.dataSource, poolAddress: token.topPoolAddress, points: series.points, baseAddress: series.baseAddress, quoteAddress: series.quoteAddress });
 }));
 

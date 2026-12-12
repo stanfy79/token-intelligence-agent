@@ -459,7 +459,7 @@ export default function ReportView({
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <div className="inline-flex rounded-xl border border-line bg-panel-2/80 p-0.5" role="group" aria-label="Chart timeframe">
-                  {(["1H", "6H", "24H"] as ChartTimeframe[]).map((tf) => (
+                  {(["24H", "7D", "30D"] as ChartTimeframe[]).map((tf) => (
                     <button
                       key={tf}
                       type="button"
@@ -505,7 +505,7 @@ export default function ReportView({
               <div className="mt-4 grid grid-cols-2 gap-3 border-t border-line pt-4 text-sm sm:grid-cols-5 tabular-nums">
                 <div>
                   <div className="text-[11px] text-muted">Price</div>
-                  <div className="mt-0.5 font-semibold text-ink">{fmtPrice(animPrice)}</div>
+                  <div className="mt-0.5 break-all text-sm font-semibold text-ink">{fmtPrice(animPrice)}</div>
                 </div>
                 <div>
                   <div className="text-[11px] text-muted">24h change</div>
@@ -622,7 +622,7 @@ export default function ReportView({
               <CardHeader className="border-b border-line pb-3">
                 <CardTitle>Deterministic Risk Breakdown</CardTitle>
                 <CardDescription>
-                  Score {risk.score}/100 ({risk.band}) — every rule reports its underlying number.
+                  Score {risk.score}/100 ({risk.band}) = 100 minus fired rule deductions, floored at 0. Category ratings are not added together.
                 </CardDescription>
               </CardHeader>
               <CardContent className="pt-4">
